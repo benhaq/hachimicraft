@@ -2,6 +2,8 @@
 
 A first-person fantasy voxel game for desktop browsers. The world is made of blocks the player mines and places, and every region asks for a different way of crossing it. Controls and the player-facing description live in [README.md](README.md); this file is the design behind them.
 
+On first launch, an overhead view of the whole of Shrine Vale holds for a few seconds with a lantern-lit loading bar, then gives way to the title screen; any click or key skips it. The picture is a capture of this game's own generated world, not painted art: `qa/overview_capture.tscn` builds the real map from `world.gd` at seed 42 and renders it from above into `assets/loading-world.png`, so the loading screen shows the same landmass, paths, islands and camp the player is about to walk. It is presentation only — no gameplay state changes before the title.
+
 ## The one rule
 
 **Lantern light is stamina.** The reserve starts at 100 and pays for movement, for placing blocks, and for casting a moonbridge. Mining pays it back. Every region then bends that single rule in its own direction, which is what makes twelve regions feel like twelve games without a second mechanic.

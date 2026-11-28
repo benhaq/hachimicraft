@@ -84,6 +84,9 @@ func _ready() -> void:
 	check(GameLocale.text("GUIDE") == "CHÚ DẪN" and GameLocale.text("Camp") == "Trại"
 		and GameLocale.text("Objective") == "Mục tiêu" and GameLocale.text("Crossing") == "Lối qua",
 		"vi: mission-guide legend is localized")
+	check(GameLocale.text("Loading the valley  %d%%") == "Đang tải thung lũng  %d%%"
+		and GameLocale.text("Click or press any key to enter") == "Nhấp hoặc nhấn phím để vào",
+		"vi: loading screen is localized")
 	for map_id in atlas.ids():
 		var twist: Dictionary = atlas.twist(map_id)
 		check(GameLocale.text(twist.name) != twist.name, "vi: twist name for %s is localized" % map_id)

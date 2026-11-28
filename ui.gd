@@ -19,6 +19,7 @@ const LINE := Color("#8c778e")
 const DISPLAY = preload("res://assets/CormorantGaramond.ttf")
 const BODY = preload("res://assets/Barlow-SemiBold.ttf")
 const TITLE_ART = preload("res://assets/vespervale-title.png")
+const LOADING_ART = preload("res://assets/loading-world.png")
 const INVENTORY_ART = preload("res://assets/vespervale-inventory.png")
 const CONTROL_ART = preload("res://assets/control-guide.png")
 const PREVIEW_SHEET := "res://assets/atlas-previews.jpg"
@@ -30,6 +31,10 @@ const Progression = preload("res://progression.gd")
 const ART_CONTRAST := preload("res://art_contrast.gdshader")
 
 var title_screen: Control
+var loading_screen: Control
+var loading_art: TextureRect
+var loading_bar: ProgressBar
+var loading_percent: Label
 var field_hud: Control
 var modal_screen: Control
 var guide_screen: Control
@@ -115,6 +120,8 @@ var _preview_sheet: Texture2D
 var _brief_pan: Tween
 var _brief_pulse: Tween
 var _preview_tween: Tween
+var _loading_tween: Tween
+var _loading_done := false
 
 
 func _ready() -> void:
@@ -133,6 +140,7 @@ func _ready() -> void:
 	expedition_menu.effects_changed.connect(_set_reduced_effects)
 	GameLocale.changed.connect(_refresh_language)
 	title()
+	_build_loading()
 
 
 func title() -> void:
@@ -145,6 +153,120 @@ func title() -> void:
 	journal_screen.hide()
 	title_actions.show()
 	title_button.grab_focus()
+
+
+func _build_loading() -> void:
+	loading_screen = _surface(self)
+	loading_screen.mouse_filter = Control.MOUSE_FILTER_STOP
+	loading_screen.clip_contents = true
+	loading_art = TextureRect.new()
+	loading_art.texture = LOADING_ART
+	loading_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	loading_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	loading_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	loading_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	loading_art.material = _contrast(1.16, -0.045)
+	loading_screen.add_child(loading_art)
+	loading_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_art.pivot_offset = get_viewport().get_visible_rect().size * 0.5
+
+	_scrim(loading_screen, Vector2.RIGHT, [0.0, 0.52, 1.0], [Color("#0a0916f5"), Color("#0a091600"), Color("#0a091600")])
+	_scrim(loading_screen, Vector2.DOWN, [0.0, 0.68, 1.0], [Color("#0a091600"), Color("#0a091600"), Color("#0a0916a8")])
+
+	var story := VBoxContainer.new()
+	story.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story.add_theme_constant_override("separation", 0)
+	loading_screen.add_child(story)
+	_place(story, Vector4(88, 92, 800, 92), Vector4(0, 0, 0, 0))
+
+	_caption(story, GameLocale.text("T H E   L A N T E R N   D E S C E N T"), 18, GOLD)
+	var heading := _caption(story, "Vespervale", 118, CREAM, DISPLAY)
+	heading.add_theme_color_override("font_shadow_color", Color("#0a0916"))
+	heading.add_theme_constant_override("shadow_offset_y", 5)
+	_caption(story, GameLocale.text("Twelve regions lie beyond the light of camp."), 24, CREAM)
+	_spacer(story, 4)
+	_caption(story, GameLocale.text("Meet Iona, cross the wilds, and bring the lantern home."), 20, MUTED)
+
+	var lower := VBoxContainer.new()
+	lower.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lower.add_theme_constant_override("separation", 7)
+	loading_screen.add_child(lower)
+	_place(lower, Vector4(88, -136, 640, -62), Vector4(0, 1, 0, 1))
+
+	var bar := ProgressBar.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.show_percentage = false
+	bar.value = 0
+	bar.custom_minimum_size = Vector2(420, 6)
+	bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	bar.add_theme_stylebox_override("background", _style(Color("#2a243b"), Color.TRANSPARENT, 0))
+	bar.add_theme_stylebox_override("fill", _style(GOLD, Color.TRANSPARENT, 0))
+	lower.add_child(bar)
+	loading_bar = bar
+	loading_percent = _caption(lower, GameLocale.text("Loading the valley  %d%%") % 0, 16, MUTED)
+	var hint := _caption(lower, GameLocale.text("Click or press any key to enter"), 15, Color("#bfb4ca"))
+	hint.modulate.a = 0.85
+
+	loading_screen.modulate.a = 0.0
+	var fade_in := create_tween()
+	fade_in.tween_property(loading_screen, "modulate:a", 1.0, 0.35)
+	var drift := create_tween()
+	drift.tween_property(loading_art, "scale", Vector2.ONE, 3.4).from(Vector2(1.045, 1.045))
+	_loading_tween = create_tween()
+	_loading_tween.tween_interval(0.25)
+	_loading_tween.tween_property(loading_bar, "value", 100.0, 2.1)
+	_loading_tween.parallel().tween_method(_set_loading_progress, 0.0, 100.0, 2.1)
+	_loading_tween.tween_interval(0.55)
+	_loading_tween.tween_callback(_finish_loading)
+
+
+func _scrim(parent: Control, axis: Vector2, offsets: Array, colors: Array) -> void:
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array(offsets)
+	gradient.colors = PackedColorArray(colors)
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 512 if axis == Vector2.RIGHT else 2
+	texture.height = 2 if axis == Vector2.RIGHT else 512
+	texture.fill_to = axis
+	var rect := TextureRect.new()
+	rect.texture = texture
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(rect)
+	_place(rect, Vector4.ZERO, Vector4(0, 0, 1, 1))
+
+
+func _set_loading_progress(value: float) -> void:
+	if loading_percent == null:
+		return
+	loading_percent.text = GameLocale.text("Loading the valley  %d%%") % int(value)
+
+
+func _finish_loading() -> void:
+	if _loading_done or loading_screen == null:
+		return
+	_loading_done = true
+	if _loading_tween != null and _loading_tween.is_valid():
+		_loading_tween.kill()
+	var fade := create_tween()
+	fade.tween_property(loading_screen, "modulate:a", 0.0, 0.4)
+	fade.tween_callback(func() -> void:
+		if loading_screen != null:
+			loading_screen.queue_free()
+			loading_screen = null
+	)
+
+
+func _input(event: InputEvent) -> void:
+	if _loading_done or loading_screen == null:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		_finish_loading()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed:
+		_finish_loading()
+		get_viewport().set_input_as_handled()
 
 
 func hud(light: float, crystals: int, blocks: int) -> void:
