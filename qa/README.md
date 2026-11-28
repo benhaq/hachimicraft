@@ -11,9 +11,12 @@ godot --headless --editor --import
 godot --headless --fixed-fps 60 res://qa/finale_check.tscn
 godot --headless --fixed-fps 60 res://qa/finale_check.tscn -- --vi
 godot --headless --fixed-fps 60 res://qa/campaign_check.tscn
+godot --headless --path . qa/twist_impact.tscn
 ```
 
 Pass map IDs after `--` to select individual finales, for example `-- --vi gorge star`. The runners use separate journal and economy files and restore the original language after a native run. A failed gameplay assertion sets a nonzero exit code. Also inspect the Godot log for script errors. The production Web preset excludes the QA scenes.
+
+The twist impact runner compares each regional light rule with its untwisted baseline, checks the English and Vietnamese twist labels, and passes 52 checks. Tide and Star are objective twists rather than light-economy rules, so the finale runner covers their decisions.
 
 The headless finale runner passed 711 checks in each language across all 12 seed-42 maps. An instrumented Chromium WebGL 2 build passed the same 711 checks in English. The suite covers route failures and recovery, objective markers, localized victory results, crystal indicators, and journal rewards. It walks through the gate using movement input, moves directly between distant objectives, and advances game timers in fixed steps. The production export also displayed all 12 distinct objective titles in the Atlas and launched the Vietnamese Glasswater expedition with pointer capture.
 

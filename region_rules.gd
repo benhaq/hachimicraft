@@ -1,8 +1,8 @@
 extends RefCounted
 
 const NOTES := {
-	"vale": "Stand in each golden shrine to awaken its crystal.",
-	"gorge": "Ride the wind lift through the aerial gates.",
+	"vale": "Awakening a shrine restores 20 light.",
+	"gorge": "Travel while airborne spends no light.",
 	"ember": "Mine four natural blocks to rekindle 12 light.",
 	"glass": "Stand near a placed lantern to recharge up to 65 light.",
 	"orchard": "Cut wood or leaves to recover 6 light per block.",
@@ -20,6 +20,7 @@ var _buff_left := 0.0
 var _mined := 0
 var _kiln_charges := 0
 var _near_lamp := false
+var _airborne := false
 
 static func description(map_id: String) -> String:
 	return NOTES.get(map_id, "")
@@ -30,9 +31,11 @@ func reset(map_id: String) -> void:
 	_mined = 0
 	_kiln_charges = 0
 	_near_lamp = false
+	_airborne = false
 
-func advance(delta: float, position: Vector3, lamps: Array[Vector3]) -> void:
+func advance(delta: float, position: Vector3, lamps: Array[Vector3], grounded := true) -> void:
 	_buff_left = maxf(0, _buff_left - delta)
+	_airborne = not grounded
 	_near_lamp = false
 	if id in ["glass", "frost"]:
 		for lamp in lamps:
@@ -41,9 +44,15 @@ func advance(delta: float, position: Vector3, lamps: Array[Vector3]) -> void:
 				break
 
 func travel_cost() -> float:
+	if id == "gorge" and _airborne:
+		return 0.0
 	if id == "frost" and _near_lamp:
 		return 0.0
 	return 1.0
+
+
+func shrine_reward() -> float:
+	return 20.0 if id == "vale" else 0.0
 
 func speed() -> float:
 	return 1.35 if id == "reed" and _buff_left > 0 else 1.0
@@ -77,6 +86,8 @@ func cast(bridge: bool) -> void:
 		_buff_left = 12
 
 func travel_hint() -> String:
+	if id == "gorge" and _airborne:
+		return GameLocale.text("Updraft · airborne travel is free")
 	if id == "reed" and _buff_left > 0:
 		return GameLocale.text("Tailwind · %ds") % ceili(_buff_left)
 	if id == "bell" and _buff_left > 0:

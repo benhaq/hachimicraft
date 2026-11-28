@@ -32,6 +32,7 @@ var _map_title: Label
 var _map_mode: Label
 var _map_story: Label
 var _map_rule: Label
+var _preview_tween: Tween
 
 
 static func map_name(map_id: String) -> String:
@@ -98,11 +99,21 @@ func _ready() -> void:
 	dossier.add_child(details)
 	_build_preview(details)
 	_map_title = _label(details, "", 34, CREAM, DISPLAY)
-	_map_mode = _label(details, "", 15, GOLD)
-	_map_story = _label(details, "", 16, MUTED)
+	_map_story = _label(details, "", 15, MUTED)
 	_map_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_map_rule = _label(details, "", 16, MOON)
+	_map_rule = _label(details, "", 15, MOON)
 	_map_rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var guide := HBoxContainer.new()
+	guide.mouse_filter = MOUSE_FILTER_IGNORE
+	guide.add_theme_constant_override("separation", 6)
+	details.add_child(guide)
+	_label(guide, GameLocale.text("GUIDE"), 10, GOLD)
+	_legend_mark(guide, GOLD, 0)
+	_label(guide, GameLocale.text("Camp"), 12, MUTED)
+	_legend_mark(guide, MOON, 1)
+	_label(guide, GameLocale.text("Objective"), 12, MUTED)
+	_legend_mark(guide, GOLD, 2)
+	_label(guide, GameLocale.text("Crossing"), 12, MUTED)
 
 	_divider(body)
 	var code_row := HBoxContainer.new()
@@ -162,8 +173,9 @@ func _input(event: InputEvent) -> void:
 func _build_preview(parent: VBoxContainer) -> void:
 	var preview_frame := Control.new()
 	preview_frame.mouse_filter = MOUSE_FILTER_IGNORE
-	preview_frame.custom_minimum_size.y = 109
+	preview_frame.custom_minimum_size.y = 124
 	preview_frame.size_flags_vertical = SIZE_EXPAND_FILL
+	preview_frame.clip_contents = true
 	parent.add_child(preview_frame)
 	if ResourceLoader.exists(PREVIEW_SHEET, "Texture2D"):
 		_preview_atlas = load(PREVIEW_SHEET)
@@ -172,15 +184,39 @@ func _build_preview(parent: VBoxContainer) -> void:
 		_preview_image.mouse_filter = MOUSE_FILTER_IGNORE
 		_preview_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_preview_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		_preview_image.clip_contents = true
 		preview_frame.add_child(_preview_image)
 		_preview_image.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		var shade := Gradient.new()
+		shade.colors = PackedColorArray([Color("#100f1b00"), Color("#100f1bee")])
+		var shade_texture := GradientTexture2D.new()
+		shade_texture.gradient = shade
+		shade_texture.width = 2
+		shade_texture.height = 64
+		shade_texture.fill_to = Vector2.DOWN
+		var shade_rect := TextureRect.new()
+		shade_rect.texture = shade_texture
+		shade_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shade_rect.mouse_filter = MOUSE_FILTER_IGNORE
+		preview_frame.add_child(shade_rect)
+		shade_rect.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		var tag := _label(preview_frame, GameLocale.text("MISSION GUIDE"), 10, GOLD)
+		tag.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+		tag.offset_left = 9
+		tag.offset_top = -23
+		tag.offset_right = 150
+		tag.offset_bottom = -7
+		_map_mode = _label(preview_frame, "", 13, CREAM)
+		_map_mode.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+		_map_mode.offset_left = 9
+		_map_mode.offset_top = -45
+		_map_mode.offset_right = 330
+		_map_mode.offset_bottom = -25
 	_preview = AtlasChart.new()
 	preview_frame.add_child(_preview)
 	if _preview_image:
 		_preview.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
-		_preview.offset_left = -127
-		_preview.offset_top = -92
+		_preview.offset_left = -154
+		_preview.offset_top = -98
 		_preview.offset_right = -7
 		_preview.offset_bottom = -7
 	else:
@@ -277,11 +313,18 @@ func _update_code(raw: String) -> void:
 func _update_details() -> void:
 	var detail: Dictionary = Atlas.entry(_choice)
 	_map_title.text = detail.name
-	_map_mode.text = Atlas.victory(_choice).title
+	var twist := Atlas.twist(_choice)
+	if _map_mode != null:
+		_map_mode.text = "%s  ·  %s" % [GameLocale.text("TWIST"), GameLocale.text(twist.name)]
 	_map_story.text = detail.story
-	_map_rule.text = Atlas.victory(_choice).brief
+	_map_rule.text = "%s   ·   %s: %s" % [GameLocale.text(twist.detail), GameLocale.text("Win"), GameLocale.text(Atlas.victory(_choice).brief)]
 	_preview.configure(Maps.layout(_choice), detail.color)
 	if _preview_image:
+		if _preview_tween != null:
+			_preview_tween.kill()
+		_preview_image.modulate.a = 0.0
+		_preview_tween = create_tween()
+		_preview_tween.tween_property(_preview_image, "modulate:a", 1.0, 0.25)
 		var ids := Atlas.ids()
 		var index := ids.find(_choice)
 		@warning_ignore("integer_division")
@@ -305,6 +348,40 @@ static func _card_style(fill: Color, border: Color, accent: Color) -> StyleBoxFl
 	style.shadow_size = 2
 	style.bg_color = fill.lerp(accent, 0.11)
 	return style
+
+
+static func _legend_mark(parent: Control, color: Color, shape: int) -> void:
+	var mark := Control.new()
+	mark.mouse_filter = MOUSE_FILTER_IGNORE
+	mark.custom_minimum_size = Vector2(9, 9)
+	mark.size_flags_vertical = SIZE_SHRINK_CENTER
+	parent.add_child(mark)
+	if shape == 2:
+		var line := ColorRect.new()
+		line.color = color
+		line.mouse_filter = MOUSE_FILTER_IGNORE
+		mark.add_child(line)
+		line.set_anchors_and_offsets_preset(PRESET_CENTER)
+		line.offset_left = -6
+		line.offset_right = 6
+		line.offset_top = -1
+		line.offset_bottom = 1
+		return
+	var dot := Panel.new()
+	dot.mouse_filter = MOUSE_FILTER_IGNORE
+	var dot_style := _style(color, color)
+	dot.add_theme_stylebox_override("panel", dot_style)
+	mark.add_child(dot)
+	dot.set_anchors_and_offsets_preset(PRESET_CENTER)
+	dot.offset_left = -3
+	dot.offset_right = 3
+	dot.offset_top = -3
+	dot.offset_bottom = 3
+	if shape == 1:
+		dot.pivot_offset = Vector2(3, 3)
+		dot.rotation = PI / 4
+	else:
+		dot_style.set_corner_radius_all(3)
 
 
 static func _divider(parent: Control) -> void:
@@ -405,10 +482,18 @@ class AtlasChart extends Control:
 	var _accent: Color
 	var _origin: Vector2
 	var _zoom: float
+	var _pulse := 0.0
 
 	func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		resized.connect(queue_redraw)
+		set_process(true)
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		_pulse += delta
+		queue_redraw()
 
 	func configure(layout: Dictionary, accent: Color) -> void:
 		_layout = layout
@@ -437,11 +522,14 @@ class AtlasChart extends Control:
 			draw_dashed_line(_project(Vector2(bridge[0])), _project(Vector2(bridge[1])), GOLD, 2.0, 3.0, true, true)
 		for crystal: Vector3i in _layout.crystals:
 			var point := _project(Vector2(crystal.x, crystal.z))
+			draw_circle(point, 5.0 + sin(_pulse * 2.0) * 1.2, Color(MOON, 0.16), true, -1.0, true)
 			draw_colored_polygon(PackedVector2Array([
 				point + Vector2(0, -4), point + Vector2(3, 0), point + Vector2(0, 4), point + Vector2(-3, 0),
 			]), MOON)
 		var spawn: Vector3 = _layout.spawn
-		draw_circle(_project(Vector2(spawn.x, spawn.z)), 3.0, GOLD, true, -1.0, true)
+		var spawn_point := _project(Vector2(spawn.x, spawn.z))
+		draw_circle(spawn_point, 3.0, GOLD, true, -1.0, true)
+		draw_circle(spawn_point, 5.5 + sin(_pulse * 2.4) * 1.6, Color(GOLD, 0.4), false, 1.0, true)
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color("#5b4d68"), false)
 
 	func _draw_island(island: Vector4) -> void:

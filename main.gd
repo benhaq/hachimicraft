@@ -167,7 +167,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var in_field: bool = districts.area == "field"
 	if in_field:
-		rules.advance(delta, player.position, _lantern_positions)
+		rules.advance(delta, player.position, _lantern_positions, player.is_on_floor())
 	var speed: float = rules.speed() if in_field else 1.0
 	if _map_id == "reed" and _finale_active():
 		speed = maxf(speed, finale.speed())
@@ -900,6 +900,10 @@ func _charge_shrine(delta: float) -> void:
 		_shrine_charge = minf(SHRINE_CHARGE_TIME, _shrine_charge + delta * (2.0 if _charm == "sunseal" else 1.0))
 		if _shrine_charge >= SHRINE_CHARGE_TIME:
 			chimes.play("crystal")
+			var tithe := rules.shrine_reward()
+			if tithe > 0.0:
+				_light = minf(100.0, _light + tithe)
+				_notify(GameLocale.text("Shrine tithe  ·  +%d light") % int(tithe))
 
 
 func _record(event: String, amount := 1.0) -> void:

@@ -138,6 +138,21 @@ const VICTORIES := {
 	},
 }
 
+const TWISTS := {
+	"vale": {"name": "Shrine tithe", "detail": "Awaken a shrine to restore 20 light."},
+	"gorge": {"name": "Updraft", "detail": "Travel while airborne spends no light."},
+	"ember": {"name": "Forge hunger", "detail": "Every 4th mined block rekindles 12 light."},
+	"glass": {"name": "Mirror pool", "detail": "Near a lantern, light recharges to 65."},
+	"orchard": {"name": "Living wood", "detail": "Wood and leaves return 6 light each."},
+	"reed": {"name": "Tailwind", "detail": "A cast grants six seconds of 1.35× speed."},
+	"tide": {"name": "Ebb crossing", "detail": "Floodways are safe only during the ebb."},
+	"frost": {"name": "Shelter light", "detail": "Travel near a lantern is free."},
+	"bell": {"name": "Bell ward", "detail": "A lantern repels siphons for 12 seconds."},
+	"kiln": {"name": "Free fire", "detail": "Every 3rd mined block grants a free lantern."},
+	"caravan": {"name": "Light load", "detail": "Lantern placement costs half."},
+	"star": {"name": "Still scope", "detail": "Aiming the scope replaces walking."},
+}
+
 static func ids() -> Array[String]:
 	var result: Array[String] = []
 	result.assign(LOCATIONS.keys())
@@ -150,3 +165,7 @@ static func entry(id: String) -> Dictionary:
 
 static func victory(id: String) -> Dictionary:
 	return VICTORIES.get(id, VICTORIES.vale)
+
+
+static func twist(id: String) -> Dictionary:
+	return TWISTS.get(id, TWISTS.vale)

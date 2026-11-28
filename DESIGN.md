@@ -37,22 +37,22 @@ Ordered shrines (`atlas.gd` `ordered`) reject an out-of-order crystal, so the pi
 
 ## Regions
 
-Each row is a layout, a win condition, and the bend it makes to the light rule.
+Each row is a layout, a win condition, and the one twist it adds to the Minecraft base.
 
-| Region | Win condition | Bend (`region_rules.gd`) |
+| Region | Win condition | Twist (`atlas.gd`, `region_rules.gd`) |
 | --- | --- | --- |
-| Shrine Vale | Three shrines, three crystals, the Warden | none — the teaching region |
-| Stagfall Gorge | Launch the wind lift, fly the aerial gates | none — movement replaces mining |
-| Ember Stair | Hold the forge at working heat until the beacon is ready | 4 mined blocks rekindle 12 light |
-| Glasswater Basin | Turn mirrors to carry one beam to the receiver | standing near a lantern recharges to 65 |
-| Lantern Orchard | Plant cultivars, tend beds, complete the graft | wood and leaf blocks return 6 each |
-| Reedwind Causeway | Deliver a dispatch before the timer expires | a cast grants 6 s of 1.35× tailwind |
-| Tidemark Reach | Read the tide, cross on the ebb | waiting is the mechanic |
-| Frostglass Shelf | Cross the whiteout between shelters | travel near a lantern costs zero |
-| Bellmaker's Hollow | Repeat the bells' audiovisual phrase | placing a lantern wards siphons for 12 s |
-| Cobalt Kilns | Fill the flue blueprint, then fire | every 3rd mined block fires a free placement |
-| Cloudcaravan Steps | Escort the wagon to market | placement costs half |
-| Starfall Crown | Hold the scope on the named stars | aiming replaces walking |
+| Shrine Vale | Three shrines, three crystals, the Warden | **Shrine tithe** — awakening a shrine restores 20 light |
+| Stagfall Gorge | Launch the wind lift, fly the aerial gates | **Updraft** — travel while airborne is free |
+| Ember Stair | Hold the forge at working heat until the beacon is ready | **Forge hunger** — 4 mined blocks rekindle 12 light |
+| Glasswater Basin | Turn mirrors to carry one beam to the receiver | **Mirror pool** — standing near a lantern recharges to 65 |
+| Lantern Orchard | Plant cultivars, tend beds, complete the graft | **Living wood** — wood and leaf blocks return 6 light each |
+| Reedwind Causeway | Deliver a dispatch before the timer expires | **Tailwind** — a cast grants 6 s of 1.35× speed |
+| Tidemark Reach | Read the tide, cross on the ebb | **Ebb crossing** — floodways are safe only at the ebb |
+| Frostglass Shelf | Cross the whiteout between shelters | **Shelter light** — travel near a lantern costs zero |
+| Bellmaker's Hollow | Repeat the bells' audiovisual phrase | **Bell ward** — placing a lantern wards siphons for 12 s |
+| Cobalt Kilns | Fill the flue blueprint, then fire | **Free fire** — every 3rd mined block fires a free placement |
+| Cloudcaravan Steps | Escort the wagon to market | **Light load** — placement costs half |
+| Starfall Crown | Hold the scope on the named stars | **Still scope** — aiming replaces walking |
 
 ## Districts and economy
 

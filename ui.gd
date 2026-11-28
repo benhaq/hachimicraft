@@ -20,6 +20,9 @@ const DISPLAY = preload("res://assets/CormorantGaramond.ttf")
 const BODY = preload("res://assets/Barlow-SemiBold.ttf")
 const TITLE_ART = preload("res://assets/vespervale-title.png")
 const INVENTORY_ART = preload("res://assets/vespervale-inventory.png")
+const CONTROL_ART = preload("res://assets/control-guide.png")
+const PREVIEW_SHEET := "res://assets/atlas-previews.jpg"
+const PREVIEW_COLUMNS := 4
 const ExpeditionMenu = preload("res://expedition_menu.gd")
 const Atlas = preload("res://atlas.gd")
 const Rules = preload("res://region_rules.gd")
@@ -86,6 +89,14 @@ var mission_loadout: Label
 var economy_panel: PanelContainer
 var economy_label: Label
 var briefing_mission: Label
+var briefing_region: Label
+var briefing_rule: Label
+var briefing_art: TextureRect
+var briefing_banner: Control
+var briefing_glow: ColorRect
+var briefing_steps: Array[Control] = []
+var mission_thumb: TextureRect
+var mission_thumb_region: Label
 var reward_panel: Panel
 var reward_label: Label
 var reward_timer: Timer
@@ -100,6 +111,10 @@ var _language_buttons: Array[Button] = []
 var _map_source := MenuSource.TITLE
 var _journal_source := MenuSource.TITLE
 var _progression: Progression
+var _preview_sheet: Texture2D
+var _brief_pan: Tween
+var _brief_pulse: Tween
+var _preview_tween: Tween
 
 
 func _ready() -> void:
@@ -232,6 +247,8 @@ func economy_status(summary: String) -> void:
 func mission_status(map_id: String, _crystal_count: int) -> void:
 	_mission_map_id = map_id
 	mission_map.text = ExpeditionMenu.map_name(map_id)
+	mission_thumb.texture = _region_texture(map_id)
+	mission_thumb_region.text = GameLocale.text(ExpeditionMenu.map_name(map_id)).to_upper()
 	crystal_group.visible = map_id == "vale"
 	resource_divider.visible = map_id == "vale"
 	resource_panel.offset_left = -343 if map_id == "vale" else -177
@@ -267,6 +284,7 @@ func _refresh_language() -> void:
 	for button in _language_buttons:
 		button.text = _language_button_text()
 	mission_status(_mission_map_id, 0)
+	_refresh_briefing_copy()
 	_refresh_mission_toggle_hint()
 	mission_checkpoint.text = GameLocale.text("Checkpoint  ·  %s") % GameLocale.text(_checkpoint) if not _checkpoint.is_empty() else ""
 	if reward_panel.visible:
@@ -341,8 +359,8 @@ func guide(from_title: bool) -> void:
 	modal_screen.hide()
 	result_screen.hide()
 	expedition_menu.hide()
-	guide_region.text = "The atlas lists a different win condition for every region." if from_title else ExpeditionMenu.mission_copy(_mission_map_id)
-	if not from_title and _mission_map_id not in ["vale", "gorge", "star"]:
+	guide_region.text = GameLocale.text("Every region is a voxel expedition with one twist; the atlas lists its win condition.") if from_title else ExpeditionMenu.mission_copy(_mission_map_id)
+	if not from_title and not Rules.description(_mission_map_id).is_empty():
 		guide_region.text += "\n" + GameLocale.text(Rules.description(_mission_map_id))
 	guide_card.show()
 	briefing_card.hide()
@@ -355,11 +373,43 @@ func _request_start() -> void:
 		start_requested.emit()
 		return
 	guide_card.hide()
-	briefing_mission.text = ExpeditionMenu.mission_copy(_picked_map)
 	briefing_card.show()
 	title_actions.hide()
 	guide_screen.show()
+	_refresh_briefing_copy()
+	_animate_briefing()
 	launch_button.grab_focus()
+
+
+func _refresh_briefing_copy() -> void:
+	if briefing_region == null:
+		return
+	briefing_region.text = GameLocale.text(ExpeditionMenu.map_name(_picked_map))
+	var twist := Atlas.twist(_picked_map)
+	briefing_rule.text = "%s  ·  %s  —  %s" % [GameLocale.text("TWIST"), GameLocale.text(twist.name), GameLocale.text(twist.detail)]
+	briefing_mission.text = GameLocale.text(Atlas.victory(_picked_map).brief)
+	briefing_art.texture = _region_texture(_picked_map)
+
+
+func _animate_briefing() -> void:
+	if _brief_pan != null:
+		_brief_pan.kill()
+	if _brief_pulse != null:
+		_brief_pulse.kill()
+	briefing_banner.modulate.a = 0.0
+	for step in briefing_steps:
+		step.modulate.a = 0.0
+	var intro := create_tween()
+	intro.set_parallel(true)
+	intro.tween_property(briefing_banner, "modulate:a", 1.0, 0.35)
+	for index in range(briefing_steps.size()):
+		intro.tween_property(briefing_steps[index], "modulate:a", 1.0, 0.28).set_delay(0.10 + index * 0.07)
+	_brief_pan = create_tween().set_loops()
+	_brief_pan.tween_property(briefing_art, "position:x", 7.0, 7.0).from(-7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_brief_pan.tween_property(briefing_art, "position:x", -7.0, 7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_brief_pulse = create_tween().set_loops()
+	_brief_pulse.tween_property(briefing_glow, "modulate:a", 0.42, 1.2).set_trans(Tween.TRANS_SINE)
+	_brief_pulse.tween_property(briefing_glow, "modulate:a", 0.95, 1.2).set_trans(Tween.TRANS_SINE)
 
 
 func _launch_expedition() -> void:
@@ -433,10 +483,25 @@ func _build_title() -> void:
 
 	var controls := HBoxContainer.new()
 	controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	controls.add_theme_constant_override("separation", 18)
+	controls.add_theme_constant_override("separation", 10)
 	title_screen.add_child(controls)
-	_place(controls, Vector4(70, -96, -70, -43), Vector4(0, 1, 1, 1))
-	_control(controls, "W A S D", "Move")
+	_place(controls, Vector4(70, -102, -70, -38), Vector4(0, 1, 1, 1))
+	var art_frame := PanelContainer.new()
+	art_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art_frame.custom_minimum_size = Vector2(128, 64)
+	art_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var art_style := _style(Color("#151423f6"), Color("#f7bf7866"))
+	art_style.set_corner_radius_all(2)
+	art_frame.add_theme_stylebox_override("panel", art_style)
+	controls.add_child(art_frame)
+	var guide_art := TextureRect.new()
+	guide_art.texture = CONTROL_ART
+	guide_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	guide_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	guide_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	guide_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art_frame.add_child(guide_art)
+	_control(controls, "WASD", "Move")
 	_control(controls, "MOUSE", "Look")
 	_control(controls, "SPACE", "Jump")
 	_control(controls, "G", "Interact")
@@ -537,6 +602,22 @@ func _build_hud() -> void:
 	var mission := _hud_card(field_cards)
 	var mission_content := _guide_column(mission, 0)
 	mission_content.add_theme_constant_override("separation", 2)
+	var thumb_frame := Control.new()
+	thumb_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	thumb_frame.custom_minimum_size.y = 48
+	thumb_frame.clip_contents = true
+	mission_content.add_child(thumb_frame)
+	mission_thumb = TextureRect.new()
+	mission_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mission_thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mission_thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	mission_thumb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mission_thumb.texture = _region_texture("vale")
+	thumb_frame.add_child(mission_thumb)
+	_place(mission_thumb, Vector4(-6, 0, 6, 0), Vector4(0, 0, 1, 1))
+	_gradient(thumb_frame, Color("#100f1b00"), Color("#151423ee"), true, Vector4(0, 0.25, 1, 1))
+	mission_thumb_region = _caption(thumb_frame, "", 11, CREAM)
+	_place(mission_thumb_region, Vector4(2, -16, -2, -2), Vector4(0, 1, 1, 1))
 	var header := HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_theme_constant_override("separation", 8)
@@ -877,7 +958,7 @@ func _build_guide() -> void:
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	var center := Vector4(0.5, 0.5, 0.5, 0.5)
 	guide_card = _panel(guide_screen, Vector4(-465, -300, 465, 300), center)
-	briefing_card = _panel(guide_screen, Vector4(-434, -255, 434, 255), center)
+	briefing_card = _panel(guide_screen, Vector4(-434, -270, 434, 270), center)
 
 	var guide_content := _build_guide_card(guide_card, "Field guide")
 	var guide_columns := HBoxContainer.new()
@@ -885,18 +966,16 @@ func _build_guide() -> void:
 	guide_columns.add_theme_constant_override("separation", 24)
 	guide_content.add_child(guide_columns)
 	var controls := _guide_column(guide_columns, 320)
-	controls.add_theme_constant_override("separation", 1)
-	_caption(controls, "Controls", 31, CREAM, DISPLAY)
+	controls.add_theme_constant_override("separation", 2)
+	_guide_banner(controls)
 	_guide_control(controls, "WASD", "Move")
 	_guide_control(controls, "Mouse", "Look and aim")
 	_guide_control(controls, "Space", "Jump")
 	_guide_control(controls, "G", "Talk, travel, use stations, tend crops")
-	_guide_control(controls, "LMB", "Mine the outlined block")
-	_guide_control(controls, "RMB", "Place a lantern")
+	_guide_control(controls, "LMB / RMB", "Mine the outlined block / place a lantern")
 	_guide_control(controls, "F / E", "Call companion / ride or dismount")
 	_guide_control(controls, "Q", "Aim and cast at a socket or the Warden")
-	_guide_control(controls, "Tab", "Show or hide mission details")
-	_guide_control(controls, "H / Esc", "Open this guide / pause")
+	_guide_control(controls, "Tab / H / Esc", "Mission details / guide / pause")
 	_spacer(controls, 1)
 	_guide_copy(controls, "Placed lanterns lure Gloamlings. With Cloud Hare equipped, tap Space midair for a second leap while riding.")
 
@@ -928,19 +1007,45 @@ func _build_guide() -> void:
 	guide_back_button.pressed.connect(func() -> void: guide_closed.emit())
 
 	var brief_content := _build_guide_card(briefing_card, "Expedition briefing")
-	_caption(brief_content, "Press G near Iona at camp to start your contract.", 23, CREAM)
-	briefing_mission = _caption(brief_content, "", 19, MOON)
+	briefing_banner = Control.new()
+	briefing_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	briefing_banner.custom_minimum_size.y = 190
+	briefing_banner.clip_contents = true
+	brief_content.add_child(briefing_banner)
+	briefing_art = TextureRect.new()
+	briefing_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	briefing_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	briefing_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	briefing_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	briefing_art.texture = _region_texture("vale")
+	briefing_banner.add_child(briefing_art)
+	_place(briefing_art, Vector4(-7, -4, 7, 4), Vector4(0, 0, 1, 1))
+	_gradient(briefing_banner, Color("#100f1bf6"), Color("#100f1b00"), false, Vector4(0, 0, 0.8, 1))
+	_gradient(briefing_banner, Color("#100f1b00"), Color("#100f1bee"), true, Vector4(0, 0.5, 1, 1))
+	briefing_glow = _rect(briefing_banner, Color(GOLD, 0.7), Vector4(0, 0, 3, 1), Vector4(0, 0, 0, 1))
+	var brief_mark := _caption(briefing_banner, GameLocale.text("FIELD GUIDE   ·   EXPEDITION ROUTE"), 12, GOLD)
+	_place(brief_mark, Vector4(16, 12, 520, 28), Vector4(0, 0, 0, 0))
+	briefing_region = _caption(briefing_banner, "", 36, CREAM, DISPLAY)
+	_place(briefing_region, Vector4(14, 24, 500, 68), Vector4(0, 0, 0, 0))
+	briefing_rule = _caption(briefing_banner, "", 14, GOLD)
+	briefing_rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_place(briefing_rule, Vector4(16, 62, 560, 98), Vector4(0, 0, 0, 0))
+	briefing_mission = _caption(briefing_banner, "", 14, CREAM)
 	briefing_mission.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_spacer(brief_content, 10)
+	_place(briefing_mission, Vector4(16, 98, 510, 154), Vector4(0, 0, 0, 0))
+	_rect(briefing_banner, Color("#100f1bd9"), Vector4(10, -32, 224, -6), Vector4(0, 1, 0, 1))
+	var brief_chips := _caption(briefing_banner, GameLocale.text("1  Camp   ·   2  Gate   ·   3  Goal"), 12, GOLD)
+	_place(brief_chips, Vector4(16, -27, -16, -7), Vector4(0, 1, 1, 1))
 	var brief_steps := HBoxContainer.new()
 	brief_steps.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	brief_steps.add_theme_constant_override("separation", 22)
 	brief_content.add_child(brief_steps)
-	_brief_step(brief_steps, "Visit the Farm", "Press G at the Farm gate. Grow a sunroot for Iona and use the return gate to reach camp.")
-	_brief_step(brief_steps, "Follow your contract", "Finish three regional assignments. Follow the minimap through the expedition gate to start the main challenge.")
-	_brief_step(brief_steps, "Complete the challenge", "Use the objective on your HUD. If you fall or run out of light, retry from your latest checkpoint.")
+	briefing_steps.clear()
+	briefing_steps.append(_brief_step(brief_steps, "01", "Visit the Farm", "Press G at the Farm gate. Grow a sunroot for Iona and use the return gate to reach camp."))
+	briefing_steps.append(_brief_step(brief_steps, "02", "Follow your contract", "Finish three regional assignments. Follow the minimap through the expedition gate to start the main challenge."))
+	briefing_steps.append(_brief_step(brief_steps, "03", "Complete the challenge", "Use the objective on your HUD. If you fall or run out of light, retry from your latest checkpoint."))
 	_spacer(brief_content, 2)
-	_caption(brief_content, "Your lantern light is preserved outside the main missions. Press H for the field guide.", 17, MOON)
+	_caption(brief_content, "Your lantern light is preserved outside the main missions. Press H for the field guide.", 15, MOON)
 	var brief_actions := _guide_footer(brief_content)
 	_button(brief_actions, "Back", false, 92).pressed.connect(func() -> void: _open_maps(true))
 	launch_button = _button(brief_actions, "Begin expedition   ›", true, 204)
@@ -968,16 +1073,17 @@ func _guide_column(parent: Control, width: int) -> VBoxContainer:
 func _guide_control(parent: Control, key: String, action: String) -> void:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8)
 	parent.add_child(row)
-	var keycap := _caption(row, key, 17, GOLD)
-	keycap.custom_minimum_size.x = 87
+	var keycap := _caption(row, key, 14, GOLD)
+	keycap.custom_minimum_size.x = 76
 	keycap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var key_style := _style(Color("#262238"), LINE)
-	key_style.content_margin_top = 3
-	key_style.content_margin_bottom = 3
+	key_style.content_margin_top = 2
+	key_style.content_margin_bottom = 2
+	key_style.set_corner_radius_all(2)
 	keycap.add_theme_stylebox_override("normal", key_style)
-	var description := _caption(row, action, 17, CREAM)
+	var description := _caption(row, action, 15, CREAM)
 	description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -987,10 +1093,23 @@ func _guide_copy(parent: Control, copy: String) -> void:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
-func _brief_step(parent: Control, heading: String, copy: String) -> void:
+func _brief_step(parent: Control, number: String, heading: String, copy: String) -> Control:
 	var step := _guide_column(parent, 200)
-	_caption(step, heading, 29, GOLD, DISPLAY)
+	step.add_theme_constant_override("separation", 2)
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", 7)
+	step.add_child(head)
+	var badge := _caption(head, number, 11, INK)
+	var badge_style := _style(GOLD, GOLD)
+	badge_style.content_margin_left = 5
+	badge_style.content_margin_right = 5
+	badge_style.set_corner_radius_all(2)
+	badge.add_theme_stylebox_override("normal", badge_style)
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_caption(head, heading, 24, GOLD, DISPLAY)
 	_guide_copy(step, copy)
+	return step
 
 
 func _guide_footer(parent: Control) -> HBoxContainer:
@@ -1096,10 +1215,65 @@ func _control(parent: Control, keys: String, action: String) -> void:
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.custom_minimum_size.x = 88
-	column.add_theme_constant_override("separation", 0)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 2)
 	parent.add_child(column)
-	_caption(column, keys, 17, GOLD)
-	_caption(column, action, 16, CREAM)
+	var cap := PanelContainer.new()
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var cap_style := _style(Color("#262238"), Color("#8c778e"))
+	cap_style.content_margin_left = 6
+	cap_style.content_margin_right = 6
+	cap_style.content_margin_top = 1
+	cap_style.content_margin_bottom = 1
+	cap_style.set_corner_radius_all(2)
+	cap.add_theme_stylebox_override("panel", cap_style)
+	column.add_child(cap)
+	_caption(cap, keys, 12, GOLD)
+	_caption(column, action, 13, CREAM)
+
+
+func _region_texture(map_id: String) -> AtlasTexture:
+	if _preview_sheet == null and ResourceLoader.exists(PREVIEW_SHEET):
+		_preview_sheet = load(PREVIEW_SHEET)
+	if _preview_sheet == null:
+		return null
+	var ids := Atlas.ids()
+	var index := ids.find(map_id)
+	if index < 0:
+		return null
+	@warning_ignore("integer_division")
+	var rows := ids.size() / PREVIEW_COLUMNS
+	var tile := _preview_sheet.get_size() / Vector2(PREVIEW_COLUMNS, rows)
+	@warning_ignore("integer_division")
+	var cell := Vector2(index % PREVIEW_COLUMNS, index / PREVIEW_COLUMNS)
+	var image := AtlasTexture.new()
+	image.atlas = _preview_sheet
+	image.region = Rect2(cell * tile, tile)
+	image.filter_clip = true
+	return image
+
+
+func _guide_banner(parent: Control) -> void:
+	var frame := Control.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.custom_minimum_size.y = 116
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.clip_contents = true
+	parent.add_child(frame)
+	var art := TextureRect.new()
+	art.texture = CONTROL_ART
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(art)
+	_place(art, Vector4(-8, -4, 8, 4), Vector4(0, 0, 1, 1))
+	_gradient(frame, Color("#100f1b00"), Color("#100f1bee"), true, Vector4(0, 0, 1, 1))
+	var title := _caption(frame, "Controls", 30, CREAM, DISPLAY)
+	_place(title, Vector4(13, -37, -12, -4), Vector4(0, 1, 1, 1))
+	var edge := _rect(frame, Color("#f7bf7866"), Vector4(0, 0, 2, 1), Vector4(0, 0, 0, 1))
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _resource_column(parent: Control, heading: String, color: Color, icon_region: Rect2) -> VBoxContainer:
