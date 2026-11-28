@@ -25,7 +25,7 @@ Start at camp, speak to Iona, complete the three local assignments, then walk th
 | Path | Contents |
 | --- | --- |
 | `game/` | The playable static export: `index.html` and the generated engine payload in `game/vendor/` (`index.js`, `index.wasm`, `index.pck`, audio worklets, icons). |
-| `*.gd`, `main.tscn`, `project.godot` | Godot 4.4 project source. `main.gd` orchestrates; the other scripts own world generation, player movement, campaigns, districts, economy, UI, and the twelve finales. |
+| `*.gd`, `main.tscn`, `project.godot` | Godot 4.7.2 project source. `main.gd` orchestrates; the other scripts own world generation, player movement, campaigns, districts, economy, UI, and the twelve finales. |
 | `assets/`, `locale/` | Fonts, illustration, generated texture references, and the English/Vietnamese strings. |
 | `qa/` | Headless Godot check scenes for the finales and campaigns. |
 | `screenshots/` | Four 1152×648 captures of this build; the first by filename is the cover. |
@@ -34,16 +34,17 @@ The files in `game/vendor/` are the Godot web engine and compiled pack, not hand
 
 ## Rebuilding the web export
 
-The committed build was produced from this project with the Web preset in `export_presets.cfg`, which writes to `build/web`. With Godot 4.4 or newer and the matching web export templates installed:
+The committed build was produced with Godot 4.7.2 and the matching Web export templates. The Web preset in `export_presets.cfg` writes to `build/web`:
 
 ```sh
 mkdir -p build/web
 touch build/.gdignore
-godot --headless --editor --import
-godot --headless --export-release Web build/web/index.html
+godot --headless --path . --editor --import
+godot --headless --path . --export-release Web build/web/index.html
+node tools/pack-web.mjs
 ```
 
-The export directory is not committed. To refresh `game/`, copy the new `index.html` to `game/index.html`, copy the remaining `index.*` payload files into `game/vendor/`, and point the shell at those paths: the script, icon and splash references in `index.html`, plus `executable`, `mainPack` and the `fileSizes` keys in `GODOT_CONFIG` all use the `vendor/` prefix. Keep `game/.gdignore` in place.
+The export directory is not committed. `tools/pack-web.mjs` copies the payload into `game/vendor/`, rewrites the shell's paths and `GODOT_CONFIG`, and leaves the page at `game/index.html`. The preset excludes `qa/`, `screenshots/`, `game/`, `out/` and `build/` from the pack; keep those exclusions when adding new non-game directories. `screenshots/.gdignore` and `game/.gdignore` stop Godot importing the hand-in images and the committed build.
 
 ## Screenshots
 

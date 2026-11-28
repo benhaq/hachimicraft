@@ -4,12 +4,14 @@ A first-person voxel game in Godot, one script per system at the repository root
 
 ## Run it
 
-`godot` is expected on `PATH`. This machine currently has none — `/Applications/Godot.app` is absent and no cask is installed — so install Godot 4.4 or newer before changing gameplay, or play the committed export instead:
+Godot 4.7.2 with the Web export templates is installed at `/Applications/Godot.app` on this machine. Play the committed export without it, or re-export after changing gameplay:
 
 ```sh
 python3 -m http.server 8000 --directory game        # http://localhost:8000
 node serve.ts                                       # or the project's static server
-godot --headless --editor --import                  # after adding or renaming assets
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --editor --import
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release Web build/web/index.html
+node tools/pack-web.mjs                             # build/web -> game/
 ```
 
 ## The QA gate
@@ -53,7 +55,7 @@ Done means every run prints `PASSED` with no `FAIL` line and no script error in 
 ## Gotchas
 
 - `project.godot` records `PackedStringArray("4.4", "GL Compatibility")` while the README names Godot 4.7.2. Confirm which editor opened the project last before exporting, and keep the GL Compatibility renderer — the web build depends on it.
-- `build/` and `.godot/` are gitignored. The Web preset writes to `build/web`; the committed, playable copy lives in `game/` (page at `game/index.html`, engine payload in `game/vendor/`). Re-copy it after exporting.
+- `build/` and `.godot/` are gitignored. The Web preset writes to `build/web`; the committed, playable copy lives in `game/` (page at `game/index.html`, engine payload in `game/vendor/`). Run `node tools/pack-web.mjs` after exporting.
 - The empty `build/.gdignore` and `game/.gdignore` stop Godot importing the built output.
 - The production Web preset excludes `qa/`; adding a QA dependency to a runtime script still ships it.
 - The web export is single-threaded and expects a static server; publish the whole of `game/`, never a partial copy.
