@@ -2,6 +2,8 @@
 
 Vespervale is a first-person fantasy voxel game made in Godot. The world is built from blocks you can mine and place — Minecraft at heart — and each of its twelve regions adds one twist: awaken shrines and face the Hollow Warden, ride wind lifts through aerial gates, hold a forge at temperature, steer a beam through mirrors, plant an orchard, escort a wagon, chart a constellation, and more. Lantern light is both your stamina and your currency: walking, placing blocks and casting moonbridges spend it, while mining pays some back.
 
+This repository is an entry in make.fun's **Make Minecraft (with a twist!)** bounty (https://make.fun/bounty/make-minecraft-01), sponsored by Freebuff (https://freebuff.com/). It is built with Freebuff only, in sessions make.fun records live, as the bounty requires.
+
 This repository is the make.fun entry for that game. The Godot project lives at the repository root, and a committed web export lives in `game/` so the entry can be played as plain static files without a build step.
 
 ## Play
