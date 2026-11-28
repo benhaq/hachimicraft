@@ -135,4 +135,6 @@ const MESSAGES := {
 	"FIELD GUIDE   ·   EXPEDITION ROUTE": "SỔ TAY   ·   LỘ TRÌNH THÁM HIỂM",
 	"1  Camp   ·   2  Gate   ·   3  Goal": "1  Trại   ·   2  Cổng   ·   3  Đích",
 	"Every region is a voxel expedition with one twist; the atlas lists its win condition.": "Mỗi vùng là một chuyến phiêu lưu khối vuông với một nét riêng; bản đồ ghi rõ điều kiện chiến thắng.",
+	"Loading the valley  %d%%": "Đang tải thung lũng  %d%%",
+	"Click or press any key to enter": "Nhấp hoặc nhấn phím để vào",
 }

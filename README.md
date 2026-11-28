@@ -12,7 +12,7 @@ This repository is the make.fun entry for that game. The Godot project lives at 
 node serve.ts
 ```
 
-Open <http://localhost:8080>. Any static server works, for example:
+Open <http://localhost:8080>. The first launch shows an overhead view of the whole Shrine Vale — a capture of the game's own generated map — for a few seconds; click or press any key to skip it. Any static server works, for example:
 
 ```sh
 python3 -m http.server 8000 --directory game
@@ -30,7 +30,7 @@ Start at camp, speak to Iona, complete the three local assignments, then walk th
 | `*.gd`, `main.tscn`, `project.godot` | Godot 4.7.2 project source. `main.gd` orchestrates; the other scripts own world generation, player movement, campaigns, districts, economy, UI, and the twelve finales. |
 | `assets/`, `locale/` | Fonts, illustration, generated texture references, and the English/Vietnamese strings. |
 | `qa/` | Headless Godot check scenes for the finales and campaigns. |
-| `screenshots/` | Four 1152×648 captures of this build; the first by filename is the cover. |
+| `screenshots/` | Four 1280×480 captures of this build; the first by filename is the cover. |
 
 The files in `game/vendor/` are the Godot web engine and compiled pack, not hand-written source. `game/.gdignore` keeps Godot from importing the export directory.
 
@@ -51,9 +51,9 @@ The export directory is not committed. `tools/pack-web.mjs` copies the payload i
 ## Screenshots
 
 1. `1-play.jpg` — camp, Iona, the region mission card and minimap
-2. `2-control-guide.jpg` — the illustrated control guide in the field guide
-3. `3-briefing.jpg` — the expedition briefing with its region twist, art and route steps
-4. `4-atlas.jpg` — the expedition atlas with its twist, mission preview and map legend
+2. `2-briefing.jpg` — the expedition briefing with its region twist, art and route steps
+3. `3-atlas.jpg` — the expedition atlas with its twist, mission preview and map legend
+4. `4-loading.jpg` — the first-launch loading screen over the whole region seen from above
 
 ## License and credits
 
