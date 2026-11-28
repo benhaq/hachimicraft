@@ -1,0 +1,5 @@
+# Godot and local artifacts
+.godot/
+build/
+out/
+.DS_Store
