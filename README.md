@@ -6,7 +6,7 @@
 
 Vespervale is a first-person fantasy voxel game made in Godot. The world is built from blocks you can mine and place — Minecraft at heart — and each of its twelve regions adds one twist: awaken shrines and face the Hollow Warden, ride wind lifts through aerial gates, hold a forge at temperature, steer a beam through mirrors, plant an orchard, escort a wagon, chart a constellation, and more. Lantern light is both your stamina and your currency: walking, placing blocks and casting moonbridges spend it, while mining pays some back.
 
-This repository is an entry in make.fun's **Make Minecraft (with a twist!)** bounty (https://make.fun/bounty/make-minecraft-01), sponsored by Freebuff (https://freebuff.com/). It is built with Freebuff only, in sessions make.fun records live, as the bounty requires.
+This repository is an entry in make.fun's **Make Minecraft (with a twist!)** bounty (https://make.fun/bounty/make-minecraft-01), sponsored by Freebuff (https://freebuff.com/). The recorded Freebuff session imported the baseline game from a local Vespervale project and packaged it for the web.
 
 This repository is the make.fun entry for that game. The Godot project lives at the repository root, and a committed web export lives in `game/` so the entry can be played as plain static files without a build step.
 
@@ -34,7 +34,7 @@ Start at camp, speak to Iona, complete the three local assignments, then walk th
 | `*.gd`, `main.tscn`, `project.godot` | Godot 4.7.2 project source. `main.gd` orchestrates; the other scripts own world generation, player movement, campaigns, districts, economy, UI, and the twelve finales. |
 | `assets/`, `locale/` | Fonts, illustration, generated texture references, and the English/Vietnamese strings. |
 | `qa/` | Headless Godot check scenes for the finales and campaigns. |
-| `screenshots/` | Four 1280×480 captures of this build; the first by filename is the cover. |
+| `screenshots/` | Four captures of the web build. The moonbridge cast is the cover. |
 
 The files in `game/vendor/` are the Godot web engine and compiled pack, not hand-written source. `game/.gdignore` keeps Godot from importing the export directory.
 
@@ -54,10 +54,10 @@ The export directory is not committed. `tools/pack-web.mjs` copies the payload i
 
 ## Screenshots
 
-1. `1-play.jpg` — camp, Iona, the region mission card and minimap
-2. `2-briefing.jpg` — the expedition briefing with its region twist, art and route steps
-3. `3-atlas.jpg` — the expedition atlas with its twist, mission preview and map legend
-4. `4-loading.jpg` — the first-launch loading screen over the whole region seen from above
+1. [Awakening a moonbridge](screenshots/1-moonbridge.jpg) in Shrine Vale. The lantern spell opens a crossing over the ravine.
+2. [The moonstag](screenshots/2-moonstag.jpg) on a moonlit trail in Stagfall Gorge.
+3. [Iona at camp](screenshots/3-camp.jpg), where the Shrine Vale expedition begins.
+4. [Shrine Vale from above](screenshots/4-loading.jpg) on the first-launch screen.
 
 ## License and credits
 
